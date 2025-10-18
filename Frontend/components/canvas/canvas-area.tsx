@@ -13,17 +13,25 @@ interface CanvasAreaProps {
   drawingMode?: string
   drawingColor?: string
   lineWidth?: number
+  initialImage?: string | null
 }
 
-export function CanvasArea({
-  canvasId,
-  onObjectSelect,
-  onZoomChange,
-  onObjectCountChange,
-  drawingMode = "pen",
-  drawingColor = "#000000",
-  lineWidth = 2,
-}: CanvasAreaProps) {
+import { forwardRef, useImperativeHandle } from "react"
+
+export const CanvasArea = forwardRef(
+  (
+    {
+      canvasId,
+      onObjectSelect,
+      onZoomChange,
+      onObjectCountChange,
+      drawingMode = "pen",
+      drawingColor = "#000000",
+      lineWidth = 2,
+      initialImage = null,
+    }: CanvasAreaProps,
+    ref: React.Ref<any>
+  ) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -38,11 +46,11 @@ export function CanvasArea({
     setIsLoading(false)
   }, [])
 
+  // Initialize canvas size and background (only once)
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
 
-    // Set canvas size to match container and handle high DPI (devicePixelRatio)
     const container = containerRef.current
     if (!container) return
 
@@ -50,25 +58,74 @@ export function CanvasArea({
     const width = container.clientWidth
     const height = container.clientHeight
 
-  // Set the internal pixel size multiplied by DPR for crisp rendering
-  canvas.width = Math.round(width * dpr)
-  canvas.height = Math.round(height * dpr)
+    // Set the internal pixel size multiplied by DPR for crisp rendering
+    canvas.width = Math.round(width * dpr)
+    canvas.height = Math.round(height * dpr)
 
-  // Keep CSS size in layout pixels
-  canvas.style.width = `${width}px`
-  canvas.style.height = `${height}px`
+    // Keep CSS size in layout pixels
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${height}px`
 
-  const ctx = canvas.getContext("2d")
-  if (!ctx) return
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
 
-  // Use internal pixel coordinates (no transform). We'll map pointer positions
-  // into internal pixel space so coordinates always line up with the canvas buffer.
-  ctx.imageSmoothingEnabled = true
+    // Use internal pixel coordinates (no transform)
+    ctx.imageSmoothingEnabled = true
 
-  // Initialize background using internal pixels
-  ctx.fillStyle = "white"
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
+    // Initialize background using internal pixels
+    ctx.fillStyle = "white"
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
   }, [])
+
+  // Load initial image when it becomes available
+  useEffect(() => {
+    console.log("Image loading effect triggered, initialImage:", initialImage ? "exists" : "null")
+    
+    if (!initialImage) {
+      console.log("No initial image, skipping...")
+      return
+    }
+    
+    const canvas = canvasRef.current
+    if (!canvas) {
+      console.log("Canvas ref not available")
+      return
+    }
+    
+    const ctx = canvas.getContext("2d")
+    if (!ctx) {
+      console.log("Canvas context not available")
+      return
+    }
+
+    console.log("Drawing initial image to canvas... Canvas size:", canvas.width, "x", canvas.height)
+    const img = new Image()
+    img.onload = () => {
+      console.log("Image loaded, dimensions:", img.width, "x", img.height)
+      // Clear and redraw
+      ctx.fillStyle = "white"
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      // Draw image to fill canvas
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      console.log("Initial image drawn successfully to canvas")
+    }
+    img.onerror = (e) => {
+      console.error("Failed to load initial image:", e)
+    }
+    img.src = initialImage
+  }, [initialImage])
+
+  // Expose a helper to get the canvas as dataURL (internal pixel buffer)
+  const getCanvasDataUrl = () => {
+    const canvas = canvasRef.current
+    if (!canvas) return null
+    const dataUrl = canvas.toDataURL("image/png")
+    return dataUrl
+  }
+
+  useImperativeHandle(ref, () => ({
+    toDataUrl: getCanvasDataUrl,
+  }))
 
   // Map pointer coordinates (clientX/clientY) to canvas internal pixel coordinates
   const getPos = (clientX: number, clientY: number) => {
@@ -130,16 +187,14 @@ export function CanvasArea({
     if (!ctx) return
 
     const p = getPos(e.clientX, e.clientY)
-  const _canvas = canvasRef.current
-  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
 
-  ctx.strokeStyle = drawingColor
-  ctx.fillStyle = drawingColor
-  // Scale logical line width by DPR so it remains visually consistent and sharp
-  // Use passed in lineWidth scaled for DPR so visual thickness matches control
-  ctx.lineWidth = Math.max(1, (lineWidth || 2) * dpr)
+    ctx.strokeStyle = drawingColor
+    ctx.fillStyle = drawingColor
+    ctx.lineWidth = Math.max(1, (lineWidth || 2) * dpr)
     ctx.lineCap = "round"
     ctx.lineJoin = "round"
+    
     // For eraser, switch composite operation
     if (drawingMode === "eraser") {
       ctx.globalCompositeOperation = 'destination-out'
@@ -148,7 +203,7 @@ export function CanvasArea({
       ctx.globalCompositeOperation = 'source-over'
     }
 
-    if (drawingMode === "pen") {
+    if (drawingMode === "pen" || drawingMode === "eraser") {
       // Midpoint smoothing algorithm for nicer curves
       pointsRef.current.push({ x: p.x, y: p.y })
       const pts = pointsRef.current
@@ -264,4 +319,4 @@ export function CanvasArea({
       )}
     </motion.div>
   )
-}
+});

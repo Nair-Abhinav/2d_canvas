@@ -124,6 +124,25 @@
   }
 }
 
+/* Fabric.js canvas layering safety */
+.canvas-container, canvas {
+  image-rendering: pixelated;
+}
+.upper-canvas {
+  background: transparent !important;
+  pointer-events: auto;
+}
+.lower-canvas {
+  background: transparent !important;
+}
+
+/* Make upper and lower canvas respect rounded borders of the host <canvas> */
+.canvas-container,
+.canvas-container canvas {
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
 /* Added vibrant radiant background styles */
 .radiant-bg {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #4facfe 75%, #00f2fe 100%);

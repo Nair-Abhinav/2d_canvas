@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Square, Circle, Type, Pen, Save, Menu, Undo2, Eraser } from "lucide-react"
+import { Square, Circle, Type, Pen, Save, Menu, Undo2, Redo2, Eraser, MousePointer2, Slash, Trash2, History } from "lucide-react"
 import { useState } from "react"
 import { motion } from "framer-motion"
 
@@ -10,16 +10,22 @@ interface ToolbarProps {
   onDrawingModeChange?: (mode: string) => void
   onColorChange?: (color: string) => void
   onLineWidthChange?: (w: number) => void
+  onUndo?: () => void
+  onRedo?: () => void
+  onClear?: () => void
+  onOpenHistory?: () => void
 }
 
-export function Toolbar({ onSave, onDrawingModeChange, onColorChange, onLineWidthChange }: ToolbarProps) {
-  const [activeTool, setActiveTool] = useState<string>("pen")
+export function Toolbar({ onSave, onDrawingModeChange, onColorChange, onLineWidthChange, onUndo, onRedo, onClear, onOpenHistory }: ToolbarProps) {
+  const [activeTool, setActiveTool] = useState<string>("select")
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [drawingColor, setDrawingColor] = useState("#000000")
   const [lineWidth, setLineWidth] = useState(2)
 
   const tools = [
+    { id: "select", label: "Select", icon: MousePointer2 },
     { id: "pen", label: "Pen", icon: Pen },
+    { id: "line", label: "Line", icon: Slash },
     { id: "eraser", label: "Eraser", icon: Eraser },
     { id: "rectangle", label: "Rectangle", icon: Square },
     { id: "circle", label: "Circle", icon: Circle },
@@ -103,9 +109,22 @@ export function Toolbar({ onSave, onDrawingModeChange, onColorChange, onLineWidt
             </div>
           </div>
 
-          {/* Undo Button */}
-          <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-white hover:bg-white/20" title="Undo">
+          {/* Undo/Redo */}
+          <Button onClick={onUndo} variant="ghost" size="sm" className="hidden sm:inline-flex text-white hover:bg-white/20" title="Undo">
             <Undo2 className="w-4 h-4" />
+          </Button>
+          <Button onClick={onRedo} variant="ghost" size="sm" className="hidden sm:inline-flex text-white hover:bg-white/20" title="Redo">
+            <Redo2 className="w-4 h-4" />
+          </Button>
+
+          {/* History */}
+          <Button onClick={onOpenHistory} variant="ghost" size="sm" className="hidden sm:inline-flex text-white hover:bg-white/20" title="History">
+            <History className="w-4 h-4" />
+          </Button>
+
+          {/* Clear */}
+          <Button onClick={onClear} variant="ghost" size="sm" className="hidden sm:inline-flex text-white hover:bg-white/20" title="Clear canvas">
+            <Trash2 className="w-4 h-4" />
           </Button>
 
           {/* Save Button */}
@@ -158,6 +177,68 @@ export function Toolbar({ onSave, onDrawingModeChange, onColorChange, onLineWidt
               </Button>
             )
           })}
+
+          {/* Mobile Undo/Redo/Save */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onUndo?.()
+              setIsMobileMenuOpen(false)
+            }}
+            className="text-white border-white"
+          >
+            <Undo2 className="w-4 h-4 mr-2" />
+            Undo
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onRedo?.()
+              setIsMobileMenuOpen(false)
+            }}
+            className="text-white border-white"
+          >
+            <Redo2 className="w-4 h-4 mr-2" />
+            Redo
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onOpenHistory?.()
+              setIsMobileMenuOpen(false)
+            }}
+            className="text-white border-white"
+          >
+            <History className="w-4 h-4 mr-2" />
+            History
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onClear?.()
+              setIsMobileMenuOpen(false)
+            }}
+            className="text-white border-white"
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            Clear
+          </Button>
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => {
+              onSave?.()
+              setIsMobileMenuOpen(false)
+            }}
+            className="bg-white text-purple-600"
+          >
+            <Save className="w-4 h-4 mr-2" />
+            Save
+          </Button>
         </motion.div>
       )}
     </motion.div>

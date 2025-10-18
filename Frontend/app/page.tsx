@@ -9,8 +9,8 @@ export default function Home() {
   const router = useRouter()
 
   const handleCreateCanvas = () => {
-    const canvasId = Math.random().toString(36).substring(7)
-    router.push(`/canvas/${canvasId}`)
+    // Navigate to a special 'new' route to indicate a blank canvas
+    router.push(`/canvas/new`)
   }
 
   return (

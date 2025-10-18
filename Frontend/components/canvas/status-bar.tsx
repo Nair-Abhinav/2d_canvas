@@ -5,9 +5,10 @@ import { motion } from "framer-motion"
 interface StatusBarProps {
   zoom: number
   objectCount: number
+  canvasId?: string
 }
 
-export function StatusBar({ zoom, objectCount }: StatusBarProps) {
+export function StatusBar({ zoom, objectCount, canvasId }: StatusBarProps) {
   return (
     <motion.div
       initial={{ y: 60 }}
@@ -20,7 +21,7 @@ export function StatusBar({ zoom, objectCount }: StatusBarProps) {
         <span>Objects: {objectCount}</span>
       </div>
       <div className="text-xs">
-        Canvas ID: <span className="font-mono text-foreground">canvas-{Math.random().toString(36).substring(7)}</span>
+        Canvas ID: <span className="font-mono text-foreground">{canvasId ?? "—"}</span>
       </div>
     </motion.div>
   )
